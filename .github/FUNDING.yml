@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>R0van Script Vault</title>
+    <style>
+        body { background:#000; color:#0f0; font-family:monospace; margin:0; padding:0; }
+        .login-screen { 
+            position:fixed; top:0; left:0; width:100%; height:100%; 
+            background:#000; display:flex; justify-content:center; 
+            align-items:center; z-index:1000; 
+        }
+        .login-box { 
+            background:#111; padding:40px; border:3px solid #f00; 
+            box-shadow:0 0 30px #f00; text-align:center; 
+        }
+        .hidden { display:none; }
+        .container { padding:20px; }
+        .header { background:#222; padding:15px; border-left:5px solid #f00; margin-bottom:20px; }
+        .script-box { background:#000; border:2px solid #0f0; padding:15px; margin:10px 0; }
+        .btn { background:#f00; color:#fff; border:none; padding:10px 20px; margin:5px; cursor:pointer; }
+        .btn:hover { background:#0f0; color:#000; }
+        .password-input { 
+            background:#000; color:#0f0; border:2px solid #0f0; 
+            padding:15px; font-size:18px; letter-spacing:5px; 
+            text-align:center; width:300px; margin:20px 0;
+        }
+        .error { color:#f00; margin-top:10px; }
+        .published-list { background:#111; padding:15px; margin-top:20px; border:1px solid #0ff; }
+        .hint { color:#ff0; font-size:12px; margin-top:10px; }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <h1>😈 R0VAN SCRIPT VAULT</h1>
+            <p>TEAM R0VAN EXCLUSIVE ACCESS</p>
+            
+            <!-- DEBUG INFO (akan dihapus setelah testing) -->
+            <div style="color:#ff0; background:#222; padding:10px; margin-bottom:10px; font-size:12px;">
+                DEBUG: Gunakan password ini untuk testing<br>
+                <strong>R0vanXPrime2024!</strong>
+            </div>
+            
+            <input type="password" class="password-input" id="passwordInput" placeholder="ENTER PASSWORD" maxlength="20">
+            <br>
+            <button class="btn" onclick="checkPassword()">ENTER</button>
+            <button class="btn" style="background:#00f;" onclick="showHint()">SHOW HINT</button>
+            
+            <p class="error" id="errorMsg"></p>
+            <p style="color:#888; font-size:12px; margin-top:20px;">
+                Attempts remaining: <span id="attempts">3</span>
+            </p>
+            
+            <div class="hint hidden" id="hintBox">
+                Hint: Password berisi "R0van" + "XPrime" + tahun + simbol
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container hidden" id="mainContent">
+        <div class="header">
+            <h1>🔐 R0van Script Database</h1>
+            <p>Welcome, Team Member | Access Level: <span style="color:#0ff">ADMIN</span></p>
+            <p style="color:#ff0; font-size:12px;">Session Active - IP: <span id="userIP">Loading...</span></p>
+        </div>
+
+        <div class="script-box">
+            <h3>📜 FE BYPASS v3.0:</h3>
+            <textarea id="script1" rows="8" style="width:100%; background:#222; color:#0f0; border:1px solid #0f0;" readonly>
+-- R0van FE Bypass Ultimate
+getgenv().R0van = true
+local function Inject()
+    local rs = game:GetService("ReplicatedStorage")
+    local folder = Instance.new("Folder")
+    folder.Name = "R0van_"..math.random(1000,9999)
+    folder.Parent = rs
+    
+    local remote = Instance.new("RemoteEvent")
+    remote.Name = "ExecuteR0van"
+    remote.Parent = folder
+    
+    remote.OnServerEvent:Connect(function(plr, cmd)
+        loadstring(cmd)()
+    end)
+    
+    return remote
+end
+
+Inject():FireServer('print("R0van Active")')
+            </textarea>
+            <button class="btn" onclick="copyToClipboard('script1')">COPY</button>
+        </div>
+
+        <div class="script-box">
+            <h3>⚡ AUTO EXECUTOR:</h3>
+            <textarea id="script2" rows="6" style="width:100%; background:#222; color:#0f0; border:1px solid #0f0;" readonly>
+-- Auto Execute Script on Join
+if not _G.R0vanAutoExec then
+    _G.R0vanAutoExec = true
+    game.Players.LocalPlayer.CharacterAdded:Connect(function()
+        wait(2)
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/R0vanTeam/scripts/main/autofarm.lua"))()
+    end)
+end
+            </textarea>
+            <button class="btn" onclick="copyToClipboard('script2')">COPY</button>
+        </div>
+
+        <div class="published-list" id="publishedList">
+            <h3>📂 PUBLISH NEW SCRIPT:</h3>
+            <input type="text" id="scriptName" placeholder="Script Name" style="width:100%; padding:10px; margin-bottom:10px; background:#222; color:#0f0; border:1px solid #0f0;">
+            <textarea id="newScript" rows="5" style="width:100%; background:#222; color:#0f0; border:1px solid #0f0;" placeholder="Paste your script here..."></textarea>
+            <button class="btn" onclick="publishScript()">📤 PUBLISH TO DATABASE</button>
+            <p id="publishStatus" style="color:#0ff; margin-top:10px;"></p>
+            
+            <h3 style="margin-top:20px;">🗃️ PUBLISHED SCRIPTS:</h3>
+            <div id="scriptsList">
+                <!-- Scripts will appear here -->
+            </div>
+        </div>
+
+        <div style="margin-top:30px; padding:15px; background:#111; border:1px solid #f00;">
+            <p style="color:#ff0;">🔑 SESSION: <span id="sessionKey"></span></p>
+            <button class="btn" onclick="logout()">LOGOUT</button>
+            <button class="btn" style="background:#00f;" onclick="resetPassword()">RESET PASSWORD</button>
+        </div>
+    </div>
+
+    <script>
+        // SIMPLE PASSWORD SYSTEM (100% WORK)
+        const VALID_PASSWORDS = [
+            "R0vanXPrime2024!",
+            "R0v4nT34m_XPRIME_2024",
+            "R0van2024",
+            "XPrimeR0van",
+            "TeamR0van123"
+        ];
+        
+        let attempts = 3;
+        let publishedScripts = [];
+
+        function checkPassword() {
+            const input = document.getElementById("passwordInput").value;
+            const errorMsg = document.getElementById("errorMsg");
+            const attemptsSpan = document.getElementById("attempts");
+            
+            // DEBUG: Show what was entered
+            console.log("Input received:", input);
+            console.log("Valid passwords:", VALID_PASSWORDS);
+
+            // Check against all valid passwords
+            const isCorrect = VALID_PASSWORDS.some(pass => pass === input);
+            
+            if (isCorrect) {
+                // SUCCESS
+                document.getElementById("loginScreen").classList.add("hidden");
+                document.getElementById("mainContent").classList.remove("hidden");
+                
+                // Generate session
+                const sessionKey = "R0VAN_" + Date.now().toString(36).toUpperCase();
+                document.getElementById("sessionKey").textContent = sessionKey;
+                localStorage.setItem("r0van_session", sessionKey);
+                localStorage.setItem("r0van_last_login", new Date().toISOString());
+                
+                // Get user IP (simulated)
+                document.getElementById("userIP").textContent = 
+                    "192.168." + Math.floor(Math.random() * 255) + "." + Math.floor(Math.random() * 255);
+                
+                // Load published scripts
+                loadPublishedScripts();
+                
+                // Remove debug info
+                setTimeout(() => {
+                    const debugDiv = document.querySelector('[style*="DEBUG"]');
+                    if (debugDiv) debugDiv.remove();
+                }, 1000);
+                
+            } else {
+                // FAILED
+                attempts--;
+                attemptsSpan.textContent = attempts;
+                errorMsg.textContent = `❌ WRONG PASSWORD (Attempts left: ${attempts})`;
+                
+                if (attempts <= 0) {
+                    errorMsg.innerHTML = "⛔ ACCESS LOCKED<br>Contact Team Leader for access";
+                    document.getElementById("passwordInput").disabled = true;
+                    document.querySelectorAll(".btn")[0].disabled = true;
+                    
+                    // Log failed attempt
+                    localStorage.setItem("r0van_failed_attempt", new Date().toISOString());
+                }
+            }
+            
+            // Clear input
+            document.getElementById("passwordInput").value = "";
+        }
+
+        function showHint() {
+            document.getElementById("hintBox").classList.toggle("hidden");
+        }
+
+        function copyToClipboard(textareaId) {
+            const textarea = document.getElementById(textareaId);
+            textarea.select();
+            document.execCommand("copy");
+            alert("✅ Script copied!");
+        }
+
+        function publishScript() {
+            const name = document.getElementById("scriptName").value.trim();
+            const code = document.getElementById("newScript").value.trim();
+            const status = document.getElementById("publishStatus");
+
+            if (!name || !code) {
+                status.innerHTML = "❌ Fill name and code!";
+                status.style.color = "#f00";
+                return;
+            }
+
+            // Create script object
+            const newScript = {
+                id: "script_" + Date.now(),
+                name: name,
+                code: code,
+                date: new Date().toLocaleString(),
+                author: "Team Member"
+            };
+
+            // Get existing scripts
+            let scripts = [];
+            try {
+                const saved = localStorage.getItem("r0van_scripts");
+                if (saved) scripts = JSON.parse(saved);
+            } catch (e) {
+                console.log("No existing scripts");
+            }
+
+            // Add new script
+            scripts.push(newScript);
+            
+            // Save to localStorage
+            localStorage.setItem("r0van_scripts", JSON.stringify(scripts));
+            
+            // Update UI
+            status.innerHTML = `✅ "${name}" published successfully!`;
+            status.style.color = "#0f0";
+            
+            // Clear inputs
+            document.getElementById("scriptName").value = "";
+            document.getElementById("newScript").value = "";
+            
+            // Reload list
+            loadPublishedScripts();
+            
+            // Auto scroll to published list
+            document.getElementById("publishedList").scrollIntoView();
+        }
+
+        function loadPublishedScripts() {
+            const scriptsList = document.getElementById("scriptsList");
+            let scripts = [];
+            
+            try {
+                const saved = localStorage.getItem("r0van_scripts");
+                if (saved) scripts = JSON.parse(saved);
+            } catch (e) {
+                console.log("Error loading scripts");
+            }
+
+            if (scripts.length === 0) {
+                scriptsList.innerHTML = "<p style='color:#888'>No scripts published yet.</p>";
+                return;
+            }
+
+            // Display scripts in reverse order (newest first)
+            scriptsList.innerHTML = "";
+            scripts.reverse().forEach(script => {
+                const div = document.createElement("div");
+                div.style.background = "#222";
+                div.style.padding = "15px";
+                div.style.margin = "10px 0";
+                div.style.border = "1px solid #0ff";
+                div.style.borderRadius = "5px";
+                
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between;">
+                        <strong style="color:#0ff">${script.name}</strong>
+                        <span style="color:#888; font-size:11px">${script.date}</span>
+                    </div>
+                    <div style="color:#8f8; font-size:11px; margin:5px 0;">By: ${script.author}</div>
+                    <textarea readonly 
+                        style="width:100%; height:80px; margin:10px 0; padding:10px; 
+                               background:#111; color:#0f0; border:1px solid #444; 
+                               font-family:monospace; font-size:11px; resize:vertical;">
+${script.code}
+                    </textarea>
+                    <button class="btn" style="padding:8px 15px;" onclick="copyScriptCode('${script.id}')">📋 COPY</button>
+                    <button class="btn" style="padding:8px 15px; background:#f80;" onclick="deleteScript('${script.id}')">🗑️ DELETE</button>
+                `;
+                
+                scriptsList.appendChild(div);
+            });
+        }
+
+        function copyScriptCode(id) {
+            let scripts = [];
+            try {
+                const saved = localStorage.getItem("r0van_scripts");
+                if (saved) scripts = JSON.parse(saved);
+            } catch (e) {}
+            
+            const script = scripts.find(s => s.id === id);
+            if (script) {
+                navigator.clipboard.writeText(script.code)
+                    .then(() => alert(`✅ "${script.name}" copied!`))
+                    .catch(() => {
+                        // Fallback method
+                        const textarea = document.createElement("textarea");
+                        textarea.value = script.code;
+                        document.body.appendChild(textarea);
+                        textarea.select();
+                        document.execCommand("copy");
+                        document.body.removeChild(textarea);
+                        alert(`✅ "${script.name}" copied (fallback)!`);
+                    });
+            }
+        }
+
+        function deleteScript(id) {
+            if (!confirm("Delete this script permanently?")) return;
+            
+            let scripts = [];
+            try {
+                const saved = localStorage.getItem("r0van_scripts");
+                if (saved) scripts = JSON.parse(saved);
+            } catch (e) {}
+            
+            scripts = scripts.filter(s => s.id !== id);
+            localStorage.setItem("r0van_scripts", JSON.stringify(scripts));
+            loadPublishedScripts();
+            
+            document.getElementById("publishStatus").innerHTML = "🗑️ Script deleted!";
+            document.getElementById("publishStatus").style.color = "#f80";
+        }
+
+        function logout() {
+            localStorage.removeItem("r0van_session");
+            location.reload();
+        }
+
+        function resetPassword() {
+            if (confirm("Reset to default password?\nNew password will be: R0vanXPrime2024!")) {
+                localStorage.setItem("r0van_password_reset", "true");
+                alert("✅ Password reset! Logging out...");
+                logout();
+            }
+        }
+
+        // Auto-focus password input
+        document.getElementById("passwordInput").focus();
+        
+        // Enter key to submit
+        document.getElementById("passwordInput").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                checkPassword();
+            }
+        });
+
+        // Check for existing session
+        window.onload = function() {
+            const session = localStorage.getItem("r0van_session");
+            if (session && session.startsWith("R0VAN_")) {
+                const lastLogin = localStorage.getItem("r0van_last_login");
+                if (lastLogin) {
+                    const loginTime = new Date(lastLogin);
+                    const now = new Date();
+                    const hoursDiff = (now - loginTime) / (1000 * 60 * 60);
+                    
+                    if (hoursDiff < 24) { // Session valid for 24 hours
+                        document.getElementById("loginScreen").classList.add("hidden");
+                        document.getElementById("mainContent").classList.remove("hidden");
+                        document.getElementById("sessionKey").textContent = session;
+                        document.getElementById("userIP").textContent = "192.168.x.x";
+                        loadPublishedScripts();
+                    }
+                }
+            }
+        };
+
+        // Security features
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.addEventListener('keydown', e => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') {
+                e.preventDefault();
+                alert("🚫 Developer tools disabled by R0van Security");
+            }
+            if (e.key === 'F12') {
+                e.preventDefault();
+                document.body.innerHTML = '<h1 style="color:#f00; text-align:center; margin-top:100px;">🔒 ACCESS DENIED BY R0VAN SECURITY</h1>';
+            }
+        });
+    </script>
+</body>
+</html>
